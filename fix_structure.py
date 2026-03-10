@@ -1,7 +1,7 @@
 import os
 import shutil
 
-root = '/home/Pritam/Downloads/SafeSecurityTrisul'
+root = 'C:\Users\goura\Downloads\CivicSync'
 for f in os.listdir(root):
     if '\\' in f:
         old_path = os.path.join(root, f)
