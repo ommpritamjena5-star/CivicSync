@@ -61,10 +61,14 @@ export const SOSButton = () => {
                         emergencyName: citizenData.emergencyName,
                         replyTo: citizenData.email
                     })
+                }).then(res => {
+                    if (!res.ok) alert("Backend Email Service Failed. Check Render logs.");
                 });
             } catch (err) {
                 console.error('Failed to send SOS API call', err);
             }
+        } else {
+            alert("No Emergency Email found! You must be logged in with a registered Emergency Contact to send real SOS emails.");
         }
         
         // Finalize state

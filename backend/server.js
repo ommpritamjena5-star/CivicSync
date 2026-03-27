@@ -18,7 +18,7 @@ const sendEmail = async (to, subject, htmlBody) => {
         const fullHtml = `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
                 <div style="text-align: center; padding: 20px; background-color: #f7f9fa; border-bottom: 3px solid #00f0ff; margin-bottom: 20px; border-radius: 8px 8px 0 0;">
-                    <img src="cid:civicsync-logo" alt="CivicSync" style="width: 70px; height: 70px; border-radius: 50%; border: 2px solid #00f0ff; object-fit: cover;" />
+                    <div style="font-size: 50px; margin-bottom: 10px;">🏛️</div>
                     <h2 style="margin: 10px 0 0 0; color: #0a2f50; letter-spacing: -0.5px;">CivicSync</h2>
                 </div>
                 <div style="padding: 0 20px;">
@@ -34,12 +34,7 @@ const sendEmail = async (to, subject, htmlBody) => {
             from: `"CivicSync Alerts" <${process.env.GMAIL_USER}>`,
             to,
             subject,
-            html: fullHtml,
-            attachments: [{
-                filename: 'logo.png',
-                path: require('path').join(__dirname, '../public/logo.png'),
-                cid: 'civicsync-logo'
-            }]
+            html: fullHtml
         });
         console.log(`Email successfully sent to ${to}`);
     } catch (err) {
