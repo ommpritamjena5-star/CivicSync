@@ -29,13 +29,36 @@ const sendEmail = async (to, subject, htmlBody) => {
             </div>
         `;
 
+        // Check if we have a Vercel Frontend URL to offload SMTP (Bypasses Render outbound blocking)
+        // If not set perfectly, defaults to local transporter for dev environments
+        const VERCEL_URL = process.env.VERCEL_FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://civicsync.vercel.app' : null);
+
+        if (VERCEL_URL) {
+            const response = await fetch(`${VERCEL_URL}/api/send-mail`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-email-api-key': process.env.EMAIL_API_KEY || 'civic-sync-secret-2026'
+                },
+                body: JSON.stringify({ to, subject, htmlBody: fullHtml })
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                throw new Error(`Vercel Proxy Error: ${errText}`);
+            }
+            console.log(`Email successfully routed via Vercel to ${to}`);
+            return true;
+        }
+
+        // Local fallback if VERCEL_FRONTEND_URL is null (e.g., local development without proxy)
         await transporter.sendMail({
             from: `"CivicSync Alerts" <${process.env.GMAIL_USER || 'civicsync157@gmail.com'}>`,
             to,
             subject,
             html: fullHtml
         });
-        console.log(`Email successfully sent to ${to}`);
+        console.log(`Email successfully sent natively to ${to}`);
         return true;
     } catch (err) {
         console.error(`Failed to send email to ${to}:`, err);
