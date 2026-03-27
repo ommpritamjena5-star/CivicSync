@@ -36,8 +36,10 @@ const sendEmail = async (to, subject, htmlBody) => {
             html: fullHtml
         });
         console.log(`Email successfully sent to ${to}`);
+        return true;
     } catch (err) {
         console.error(`Failed to send email to ${to}:`, err);
+        return false;
     }
 };
 
@@ -341,7 +343,11 @@ app.post('/api/sos', async (req, res) => {
             </div>
         `;
 
-        await sendEmail(emergencyEmail, `EMERGENCY SOS ALERT: ${citizenName || 'CivicSync User'}`, emailHtml);
+        const success = await sendEmail(emergencyEmail, `EMERGENCY SOS ALERT: ${citizenName || 'CivicSync User'}`, emailHtml);
+        
+        if (!success) {
+            return res.status(500).json({ message: 'Backend email dispatch failed immediately. Check service logs.' });
+        }
         res.status(200).json({ message: 'SOS email dispatched securely.' });
     } catch (err) {
         res.status(500).json({ message: 'SOS email dispatch failed.', error: err.message });

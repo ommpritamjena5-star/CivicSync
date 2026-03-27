@@ -33,13 +33,13 @@ export const SOSButton = () => {
                 dispatchEmergency(locStr);
             },
             (error) => {
-                let reason = "Timeout";
+                let reason = "Timeout/Error";
                 if (error.code === 1) reason = "Permission Denied by User";
-                if (error.code === 2) reason = "Position Unavailable or Network Error";
-                if (error.code === 3) reason = "GPS Timeout - Signal Lost";
+                if (error.code === 2) reason = "Position Unavailable";
+                if (error.code === 3) reason = "GPS Timeout";
                 handleFallbackLocation(reason);
             },
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            { enableHighAccuracy: false, timeout: 6000, maximumAge: 0 }
         );
     }, [status]);
 
@@ -51,7 +51,7 @@ export const SOSButton = () => {
         if (citizenData && citizenData.emergencyEmail) {
             try {
                 const BASE_URL = import.meta.env.VITE_API_URL || 'https://civicsync-7cu6.onrender.com';
-                await fetch(`${BASE_URL}/api/sos`, {
+                const res = await fetch(`${BASE_URL}/api/sos`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -61,14 +61,26 @@ export const SOSButton = () => {
                         emergencyName: citizenData.emergencyName,
                         replyTo: citizenData.email
                     })
-                }).then(res => {
-                    if (!res.ok) alert("Backend Email Service Failed. Check Render logs.");
                 });
+                
+                if (!res.ok) {
+                    alert("Backend Email Service Failed. Please try calling local authorities directly.");
+                    setStatus('idle');
+                    setIsTriggered(false);
+                    return;
+                }
             } catch (err) {
                 console.error('Failed to send SOS API call', err);
+                alert("Network Error: Could not reach CivicSync emergency servers. Call 112 immediately!");
+                setStatus('idle');
+                setIsTriggered(false);
+                return;
             }
         } else {
             alert("No Emergency Email found! You must be logged in with a registered Emergency Contact to send real SOS emails.");
+            setStatus('idle');
+            setIsTriggered(false);
+            return;
         }
         
         // Finalize state
