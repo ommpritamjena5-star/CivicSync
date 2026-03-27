@@ -15,11 +15,21 @@ const axios = require('axios');
 
 const sendEmail = async (to, subject, htmlBody, requestOrigin = null) => {
     try {
+        // Dynamically tracks the frontend origin to support infinite varied deployment links
+        let VERCEL_URL = process.env.VERCEL_FRONTEND_URL;
+        if (!VERCEL_URL && process.env.NODE_ENV === 'production') {
+            VERCEL_URL = requestOrigin && requestOrigin.includes('vercel.app') ? requestOrigin : 'https://civicsync.vercel.app';
+        }
+        
+        // Define Logo URL based on detected environment (defaults to vercel frontend route)
+        const absoluteLogoUrl = `${VERCEL_URL || requestOrigin || 'https://civicsync.vercel.app'}/logo.png`;
+
         const fullHtml = `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-                <div style="text-align: center; padding: 20px; background-color: #f7f9fa; border-bottom: 3px solid #00f0ff; margin-bottom: 20px; border-radius: 8px 8px 0 0;">
-                    <div style="font-size: 50px; margin-bottom: 10px;">🏛️</div>
-                    <h2 style="margin: 10px 0 0 0; color: #0a2f50; letter-spacing: -0.5px;">CivicSync</h2>
+                <div style="text-align: center; padding: 25px 20px; background-color: #f7f9fa; border-bottom: 3px solid #00f0ff; margin-bottom: 20px; border-radius: 8px 8px 0 0;">
+                    <div style="margin-bottom: 15px;">
+                        <img src="${absoluteLogoUrl}" alt="CivicSync Logo" style="height: 65px; width: auto; object-fit: contain;" />
+                    </div>
                 </div>
                 <div style="padding: 0 20px;">
                     ${htmlBody}
@@ -29,13 +39,6 @@ const sendEmail = async (to, subject, htmlBody, requestOrigin = null) => {
                 </div>
             </div>
         `;
-
-        // Check if we have a Vercel Frontend URL to offload SMTP (Bypasses Render outbound blocking)
-        // Dynamically tracks the frontend origin to support infinite varied deployment links
-        let VERCEL_URL = process.env.VERCEL_FRONTEND_URL;
-        if (!VERCEL_URL && process.env.NODE_ENV === 'production') {
-            VERCEL_URL = requestOrigin && requestOrigin.includes('vercel.app') ? requestOrigin : 'https://civicsync.vercel.app';
-        }
 
         if (VERCEL_URL) {
             try {
