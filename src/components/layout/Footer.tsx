@@ -70,10 +70,10 @@ const Footer = () => {
                         <h4 style={{ color: 'white', fontWeight: 600, marginBottom: '20px', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Contact</h4>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                                <Phone size={16} color="var(--accent-cyan)" /> 1800-CIVICSYNC-HELP
+                                <Phone size={16} color="var(--accent-cyan)" /> <a href="tel:1800CIVICSYNCHELP" style={{ color: 'inherit', textDecoration: 'none' }}>1800-CIVICSYNC-HELP</a>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                                <Mail size={16} color="var(--accent-cyan)" /> support@civicsync.gov.in
+                                <Mail size={16} color="var(--accent-cyan)" /> <a href="mailto:support@civicsync.gov.in" style={{ color: 'inherit', textDecoration: 'none' }}>support@civicsync.gov.in</a>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
                                 <MapPin size={16} color="var(--accent-cyan)" style={{ flexShrink: 0, marginTop: '2px' }} />

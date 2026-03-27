@@ -24,7 +24,7 @@ export interface CitizenData {
 
 export const registerCitizen = async (data: CitizenData) => {
     try {
-        const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+        const BASE_URL = import.meta.env.VITE_API_URL || 'https://civicsync-7cu6.onrender.com';
         const response = await fetch(`${BASE_URL}/api/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -44,7 +44,7 @@ export const registerCitizen = async (data: CitizenData) => {
 
 export const loginCitizen = async (credentials: { email: string; password?: string; isResetVerification?: boolean; phone?: string }) => {
     try {
-        const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+        const BASE_URL = import.meta.env.VITE_API_URL || 'https://civicsync-7cu6.onrender.com';
         const endpoint = credentials.isResetVerification ? '/api/auth/reset-password' : '/api/auth/login';
         const response = await fetch(`${BASE_URL}${endpoint}`, {
             method: 'POST',
@@ -67,7 +67,7 @@ export const loginCitizen = async (credentials: { email: string; password?: stri
 
 export const resetPassword = async (email: string, password: string) => {
     try {
-        const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+        const BASE_URL = import.meta.env.VITE_API_URL || 'https://civicsync-7cu6.onrender.com';
         const response = await fetch(`${BASE_URL}/api/auth/set-password`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

@@ -50,7 +50,7 @@ export const SOSButton = () => {
 
         if (citizenData && citizenData.emergencyEmail) {
             try {
-                const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+                const BASE_URL = import.meta.env.VITE_API_URL || 'https://civicsync-7cu6.onrender.com';
                 await fetch(`${BASE_URL}/api/sos`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
