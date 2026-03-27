@@ -4,12 +4,11 @@ const cors = require('cors');
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
-// Nodemailer Transporter Setup
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: process.env.GMAIL_USER,
-        pass: process.env.GMAIL_PASS
+        user: process.env.GMAIL_USER || 'civicsync157@gmail.com',
+        pass: process.env.GMAIL_PASS || 'jgjliwgkpizrgbny'
     }
 });
 
@@ -31,7 +30,7 @@ const sendEmail = async (to, subject, htmlBody) => {
         `;
 
         await transporter.sendMail({
-            from: `"CivicSync Alerts" <${process.env.GMAIL_USER}>`,
+            from: `"CivicSync Alerts" <${process.env.GMAIL_USER || 'civicsync157@gmail.com'}>`,
             to,
             subject,
             html: fullHtml
