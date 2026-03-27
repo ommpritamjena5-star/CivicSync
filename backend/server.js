@@ -11,8 +11,9 @@ const transporter = nodemailer.createTransport({
         pass: process.env.GMAIL_PASS || 'jgjliwgkpizrgbny'
     }
 });
+const axios = require('axios');
 
-const sendEmail = async (to, subject, htmlBody) => {
+const sendEmail = async (to, subject, htmlBody, requestOrigin = null) => {
     try {
         const fullHtml = `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
@@ -30,25 +31,31 @@ const sendEmail = async (to, subject, htmlBody) => {
         `;
 
         // Check if we have a Vercel Frontend URL to offload SMTP (Bypasses Render outbound blocking)
-        // If not set perfectly, defaults to local transporter for dev environments
-        const VERCEL_URL = process.env.VERCEL_FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://civicsync.vercel.app' : null);
+        // Dynamically tracks the frontend origin to support infinite varied deployment links
+        let VERCEL_URL = process.env.VERCEL_FRONTEND_URL;
+        if (!VERCEL_URL && process.env.NODE_ENV === 'production') {
+            VERCEL_URL = requestOrigin && requestOrigin.includes('vercel.app') ? requestOrigin : 'https://civicsync.vercel.app';
+        }
 
         if (VERCEL_URL) {
-            const response = await fetch(`${VERCEL_URL}/api/send-mail`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-email-api-key': process.env.EMAIL_API_KEY || 'civic-sync-secret-2026'
-                },
-                body: JSON.stringify({ to, subject, htmlBody: fullHtml })
-            });
+            try {
+                const response = await axios.post(`${VERCEL_URL}/api/send-mail`, {
+                    to, 
+                    subject, 
+                    htmlBody: fullHtml 
+                }, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-email-api-key': process.env.EMAIL_API_KEY || 'civic-sync-secret-2026'
+                    }
+                });
 
-            if (!response.ok) {
-                const errText = await response.text();
-                throw new Error(`Vercel Proxy Error: ${errText}`);
+                console.log(`Email successfully routed via Vercel to ${to}`);
+                return true;
+            } catch (proxyErr) {
+                console.error(`Vercel Proxy Error for email ${to}:`, proxyErr.message);
+                throw new Error(`Vercel Proxy Error: ${proxyErr.message}`);
             }
-            console.log(`Email successfully routed via Vercel to ${to}`);
-            return true;
         }
 
         // Local fallback if VERCEL_FRONTEND_URL is null (e.g., local development without proxy)
@@ -141,7 +148,7 @@ app.post('/api/auth/register', async (req, res) => {
                     <p>— The CivicSync Integration Team</p>
                 </div>
             `;
-            sendEmail(email, 'Welcome to CivicSync! Registration Successful', welcomeHtml);
+            sendEmail(email, 'Welcome to CivicSync! Registration Successful', welcomeHtml, req.headers.origin);
         }
 
         res.status(201).json(savedCitizen);
@@ -259,7 +266,7 @@ app.post('/api/complaints', async (req, res) => {
                 <p>We will notify you upon any status updates.</p>
                 <p>Thank you for helping improve our community!</p>
             `;
-            sendEmail(req.body.email, `CivicSync - Complaint Registered (#${newId})`, emailHtml);
+            sendEmail(req.body.email, `CivicSync - Complaint Registered (#${newId})`, emailHtml, req.headers.origin);
         }
 
         res.status(201).json(savedComplaint);
@@ -293,7 +300,7 @@ app.patch('/api/complaints/status', async (req, res) => {
                     <br/>
                     <p>Thank you for using CivicSync.</p>
                 `;
-                sendEmail(complaint.email, `CivicSync - Complaint Status Updated (#${complaint.id})`, emailHtml);
+                sendEmail(complaint.email, `CivicSync - Complaint Status Updated (#${complaint.id})`, emailHtml, req.headers.origin);
             }
         });
 
@@ -332,7 +339,7 @@ app.patch('/api/complaints/escalate', async (req, res) => {
                     <p>Thank you for your patience,<br/>The CivicSync Administration</p>
                 </div>
             `;
-            sendEmail(complaint.email, `CivicSync - Complaint ESCALATED (#${complaint.id})`, emailHtml);
+            sendEmail(complaint.email, `CivicSync - Complaint ESCALATED (#${complaint.id})`, emailHtml, req.headers.origin);
         }
 
         res.json({ message: 'Complaint escalated successfully', complaint });
@@ -366,7 +373,7 @@ app.post('/api/sos', async (req, res) => {
             </div>
         `;
 
-        const success = await sendEmail(emergencyEmail, `EMERGENCY SOS ALERT: ${citizenName || 'CivicSync User'}`, emailHtml);
+        const success = await sendEmail(emergencyEmail, `EMERGENCY SOS ALERT: ${citizenName || 'CivicSync User'}`, emailHtml, req.headers.origin);
         
         if (!success) {
             return res.status(500).json({ message: 'Backend email dispatch failed immediately. Check service logs.' });
