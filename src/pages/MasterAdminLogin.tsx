@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ShieldAlert } from 'lucide-react';
+import { Crown, ArrowLeft } from 'lucide-react';
 import { login } from '../store/auth';
 import { LoadingOverlay } from '../components/shared/Loading';
 import { AnimatePresence } from 'framer-motion';
@@ -15,7 +15,8 @@ const MasterAdminLogin = () => {
     const handleLogin = (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
-        if (pin === '1234') {
+        const expectedPin = import.meta.env.VITE_MASTER_ADMIN_PIN || 'demo_admin';
+        if (pin === expectedPin) {
             login('All');
             navigate('/master-admin');
         } else {
@@ -35,8 +36,17 @@ const MasterAdminLogin = () => {
                 className="glass-panel"
                 style={{ maxWidth: '400px', margin: '100px auto', padding: '40px', textAlign: 'center', borderTop: '4px solid var(--accent-cyan)' }}
             >
-                <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(0, 240, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
-                    <ShieldAlert size={40} color="var(--accent-cyan)" />
+                <div style={{ position: 'relative' }}>
+                    <button 
+                        onClick={() => navigate('/')} 
+                        className="btn-primary" 
+                        style={{ position: 'absolute', top: '-20px', left: '-20px', padding: '8px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
+                    >
+                        <ArrowLeft size={24} />
+                    </button>
+                    <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(0, 240, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
+                        <Crown size={40} color="var(--accent-cyan)" />
+                    </div>
                 </div>
                 <h2 className="page-title" style={{ fontSize: '1.8rem' }}>Master Admin</h2>
                 <p className="page-subtitle" style={{ marginBottom: '32px' }}>System-wide oversight & control</p>
@@ -47,7 +57,7 @@ const MasterAdminLogin = () => {
                         <input
                             type="password"
                             className="form-input"
-                            placeholder="Enter 4-digit PIN"
+                            placeholder="Enter Admin Password"
                             value={pin}
                             onChange={(e) => setPin(e.target.value)}
                             required

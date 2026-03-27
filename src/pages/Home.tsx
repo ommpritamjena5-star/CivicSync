@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FileCheck, Radar, MapPin, Bell, TrendingUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getStats } from '../store/mockData';
+import { isCitizenAuthenticated } from '../store/auth';
 
 const Home = () => {
     const navigate = useNavigate();
@@ -68,7 +69,17 @@ const Home = () => {
                 </p>
 
                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                    <button className="btn-primary" style={{ padding: '16px 36px', fontSize: '1.1rem' }} onClick={() => navigate('/register-complaint')}>
+                    <button 
+                        className="btn-primary" 
+                        style={{ padding: '16px 36px', fontSize: '1.1rem' }} 
+                        onClick={() => {
+                            if (isCitizenAuthenticated()) {
+                                navigate('/register-complaint');
+                            } else {
+                                navigate('/signup');
+                            }
+                        }}
+                    >
                         <FileCheck size={20} /> Register a Complaint
                     </button>
                     <button className="glass-card" style={{ padding: '14px 28px', fontSize: '1.1rem', color: 'white', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => navigate('/track-complaint')}>

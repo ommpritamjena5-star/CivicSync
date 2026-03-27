@@ -1,19 +1,28 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { saveComplaint } from '../store/mockData';
 import type { ComplaintCategory } from '../store/mockData';
-import { MapPin, FileText, Camera, Navigation, AlertCircle, X, Image as ImageIcon, File } from 'lucide-react';
+import { MapPin, FileText, Camera, Navigation, AlertCircle, X, Image as ImageIcon, File, ArrowLeft } from 'lucide-react';
+import { isCitizenAuthenticated, getCitizenData } from '../store/auth';
 import { LoadingOverlay } from '../components/shared/Loading';
 import { AnimatePresence } from 'framer-motion';
 
 const RegisterComplaint = () => {
     const navigate = useNavigate();
+    const isCitizen = isCitizenAuthenticated();
+    const citizenData = getCitizenData();
+
+    // Redirect to signup if not authenticated
+    if (!isCitizen) {
+        return <Navigate to="/signup" replace />;
+    }
+
     const [formData, setFormData] = useState({
-        citizenName: '',
-        email: '',
-        phone: '',
-        location: '',
+        citizenName: citizenData?.name || '',
+        email: citizenData?.email || '',
+        phone: citizenData?.phone || '',
+        location: citizenData?.location || '',
         category: 'Road/Infrastructure' as ComplaintCategory,
         description: ''
     });
@@ -93,28 +102,6 @@ const RegisterComplaint = () => {
             };
 
             const newComplaint = await saveComplaint(payload);
-            const serviceId = 'service_civicsync_comp';
-            const templateId = 'template_civicsync_reg';
-            const publicKey = 'YOUR_EMAILJS_PUBLIC_KEY';
-
-            const emailjs = (await import('@emailjs/browser')).default;
-
-            try {
-                await emailjs.send(
-                    serviceId,
-                    templateId,
-                    {
-                        to_email: formData.email,
-                        to_name: formData.citizenName,
-                        complaint_id: newComplaint.id,
-                        complaint_category: formData.category,
-                        complaint_location: formData.location
-                    },
-                    publicKey
-                );
-            } catch (err) {
-                console.error('Email failed (keys missing):', err);
-            }
 
             navigate('/complaint-success', {
                 state: {
@@ -139,26 +126,35 @@ const RegisterComplaint = () => {
                 {isSubmitting && <LoadingOverlay label="Encrypting & Filing Complaint..." />}
             </AnimatePresence>
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-                <h2 className="page-title">Register a Complaint</h2>
-                <p className="page-subtitle">Submit your civic issues and help improve our community.</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '8px', justifyContent: 'center' }}>
+                    <button 
+                        onClick={() => navigate('/')} 
+                        className="btn-primary" 
+                        style={{ padding: '8px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
+                    >
+                        <ArrowLeft size={24} />
+                    </button>
+                    <h2 className="page-title" style={{ margin: 0 }}>Register a Complaint</h2>
+                </div>
+                <p className="page-subtitle" style={{ textAlign: 'center' }}>Submit your civic issues and help improve our community.</p>
 
                 <div className="glass-panel" style={{ padding: '40px', maxWidth: '800px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '30px' }}>
                     <form onSubmit={handleSubmit}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '24px', marginBottom: '24px' }}>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Full Name</label>
-                                <input type="text" className="form-input" name="citizenName" value={formData.citizenName} onChange={handleChange} required placeholder="John Doe" />
+                                <input type="text" className="form-input" name="citizenName" value={formData.citizenName} onChange={handleChange} required placeholder="Rahul Sharma" disabled style={{ opacity: 0.7 }} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Email Address</label>
-                                <input type="email" className="form-input" name="email" value={formData.email} onChange={handleChange} required placeholder="john@example.com" />
+                                <input type="email" className="form-input" name="email" value={formData.email} onChange={handleChange} required placeholder="rahul@example.com" disabled style={{ opacity: 0.7 }} />
                             </div>
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '24px', marginBottom: '24px' }}>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <label className="form-label">Phone Number</label>
-                                <input type="tel" className="form-input" name="phone" value={formData.phone} onChange={handleChange} required placeholder="+91 9876543210" />
+                                <input type="tel" className="form-input" name="phone" value={formData.phone} onChange={handleChange} required placeholder="+91 9876543210" disabled style={{ opacity: 0.7 }} />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>

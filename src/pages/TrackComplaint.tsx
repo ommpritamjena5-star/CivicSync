@@ -3,10 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import { getComplaintById } from '../store/mockData';
 import type { Complaint } from '../store/mockData';
-import { Search, MapPin, Calendar, Activity, Building, User, AlertCircle } from 'lucide-react';
+import { Search, MapPin, Calendar, Activity, Building, User, AlertCircle, ArrowLeft } from 'lucide-react';
 import { LoadingSpinner } from '../components/shared/Loading';
 
+import { useNavigate } from 'react-router-dom';
+
 const TrackComplaint = () => {
+    const navigate = useNavigate();
     const location = useLocation();
     const [searchId, setSearchId] = useState(location.state?.searchId || '');
     const [result, setResult] = useState<Complaint | null | 'not_found'>(null);
@@ -65,7 +68,16 @@ const TrackComplaint = () => {
     return (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <div style={{ textAlign: 'center', marginBottom: '60px' }}>
-                <h2 className="page-title">Track Complaint Status</h2>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '8px', justifyContent: 'center' }}>
+                    <button 
+                        onClick={() => navigate('/')} 
+                        className="btn-primary" 
+                        style={{ padding: '8px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
+                    >
+                        <ArrowLeft size={24} />
+                    </button>
+                    <h2 className="page-title" style={{ margin: 0 }}>Track Complaint Status</h2>
+                </div>
                 <p className="page-subtitle">Enter your Complaint ID to get real-time updates on your registered issue.</p>
 
                 <form onSubmit={handleSearch} style={{ display: 'flex', gap: '12px', maxWidth: '600px', margin: '0 auto' }}>

@@ -3,19 +3,23 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Navigate } from 'react-router-dom';
 import { getComplaints, updateComplaintsStatus, API_URL } from '../store/mockData';
 import type { Complaint } from '../store/mockData';
-import { CheckCircle2, MapPin, User } from 'lucide-react';
+import { CheckCircle2, MapPin, User, ArrowLeft, Eye } from 'lucide-react';
 import { BarChart as ReBarChart, Bar as ReBar, XAxis as ReXAxis, YAxis as ReYAxis, CartesianGrid as ReCartesianGrid, Tooltip as ReTooltip, ResponsiveContainer as ReResponsiveContainer, Cell as ReCell } from 'recharts';
 import { isAuthenticated, getDepartment } from '../store/auth';
 import { LoadingSpinner } from '../components/shared/Loading';
+import { ComplaintModal } from '../components/shared/ComplaintModal';
+import { useNavigate } from 'react-router-dom';
 
 const DepartmentDashboard = () => {
     const isAuth = isAuthenticated();
     const userDept = getDepartment();
+    const navigate = useNavigate();
 
     const [complaints, setComplaints] = useState<Complaint[]>([]);
     const [isUpdating, setIsUpdating] = useState<string | null>(null);
     const [showSuccess, setShowSuccess] = useState(false);
     const [fetchLoading, setFetchLoading] = useState(true);
+    const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
 
     const refreshData = useCallback(async () => {
         try {
@@ -68,6 +72,7 @@ const DepartmentDashboard = () => {
 
     return (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '40px' }}>
+            <ComplaintModal complaint={selectedComplaint} onClose={() => setSelectedComplaint(null)} />
 
             <AnimatePresence>
                 {showSuccess && (
@@ -83,49 +88,63 @@ const DepartmentDashboard = () => {
                 )}
             </AnimatePresence>
 
-            <div style={{ marginBottom: '40px' }}>
-                <h2 className="page-title" style={{ fontSize: '2.5rem', marginBottom: '8px' }}>{userDept} Portal</h2>
-                <p className="page-subtitle">Action terminal for resolving department-specific issues.</p>
+            <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
+                <button 
+                    onClick={() => navigate('/')} 
+                    className="btn-primary" 
+                    style={{ padding: '8px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
+                >
+                    <ArrowLeft size={24} />
+                </button>
+                <div>
+                    <h2 className="page-title" style={{ fontSize: '2.5rem', marginBottom: '8px', marginTop: 0 }}>{userDept} Portal</h2>
+                    <p className="page-subtitle" style={{ margin: 0 }}>Action terminal for resolving department-specific issues.</p>
+                </div>
             </div>
 
             {!fetchLoading && complaints.length > 0 && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '24px', marginBottom: '40px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                        <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--warning-yellow)' }}>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>PENDING</p>
-                            <p style={{ fontSize: '2rem', fontWeight: 700 }}>{complaints.filter(c => c.status === 'Pending').length}</p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        <div className="glass-card" style={{ padding: '16px', borderLeft: '4px solid var(--warning-yellow)' }}>
+                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', margin: '0 0 8px 0' }}>PENDING</p>
+                            <p style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0 }}>{complaints.filter(c => c.status === 'Pending').length}</p>
                         </div>
-                        <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--accent-cyan)' }}>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>IN PROGRESS</p>
-                            <p style={{ fontSize: '2rem', fontWeight: 700 }}>{complaints.filter(c => c.status === 'In Progress').length}</p>
+                        <div className="glass-card" style={{ padding: '16px', borderLeft: '4px solid var(--accent-red)' }}>
+                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', margin: '0 0 8px 0' }}>ESCALATED</p>
+                            <p style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0 }}>{complaints.filter(c => c.status === 'Escalated').length}</p>
                         </div>
-                        <div className="glass-card" style={{ padding: '20px', borderLeft: '4px solid var(--success-green)' }}>
-                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>RESOLVED</p>
-                            <p style={{ fontSize: '2rem', fontWeight: 700 }}>{complaints.filter(c => c.status === 'Resolved').length}</p>
+                        <div className="glass-card" style={{ padding: '16px', borderLeft: '4px solid var(--accent-cyan)' }}>
+                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', margin: '0 0 8px 0' }}>IN PROGRESS</p>
+                            <p style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0 }}>{complaints.filter(c => c.status === 'In Progress').length}</p>
+                        </div>
+                        <div className="glass-card" style={{ padding: '16px', borderLeft: '4px solid var(--success-green)' }}>
+                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', margin: '0 0 8px 0' }}>RESOLVED</p>
+                            <p style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0 }}>{complaints.filter(c => c.status === 'Resolved').length}</p>
                         </div>
                     </div>
                     <div className="glass-panel" style={{ padding: '24px' }}>
                         <h4 style={{ marginBottom: '20px', fontSize: '1rem', color: 'var(--text-secondary)' }}>Status Overview</h4>
-                        <div style={{ height: '220px', width: '100%' }}>
+                        <div style={{ height: '320px', width: '100%' }}>
                             <ReResponsiveContainer width="100%" height="100%">
                                 <ReBarChart
                                     data={[
-                                        { name: 'New/Pending', value: complaints.filter(c => c.status === 'Pending').length, color: '#f39c12' },
+                                        { name: 'Pending', value: complaints.filter(c => c.status === 'Pending').length, color: '#f39c12' },
+                                        { name: 'Escalated', value: complaints.filter(c => c.status === 'Escalated').length, color: '#ff3b30' },
                                         { name: 'In Progress', value: complaints.filter(c => c.status === 'In Progress').length, color: '#00f0ff' },
                                         { name: 'Resolved', value: complaints.filter(c => c.status === 'Resolved').length, color: '#2ecc71' }
                                     ]}
-                                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                                    margin={{ top: 10, right: 10, left: -20, bottom: 20 }}
                                 >
                                     <ReCartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                                    <ReXAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                                    <ReXAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} angle={-25} textAnchor="end" />
                                     <ReYAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
                                     <ReTooltip
                                         contentStyle={{ background: 'rgba(5, 26, 41, 0.9)', border: '1px solid rgba(0, 240, 255, 0.2)', borderRadius: '8px' }}
                                         itemStyle={{ color: 'white' }}
                                     />
                                     <ReBar dataKey="value" radius={[4, 4, 0, 0]} barSize={40}>
-                                        {[0, 1, 2].map((_entry, index) => (
-                                            <ReCell key={`cell-${index}`} fill={['#f39c12', '#00f0ff', '#2ecc71'][index]} />
+                                        {[0, 1, 2, 3].map((_entry, index) => (
+                                            <ReCell key={`cell-${index}`} fill={['#f39c12', '#ff3b30', '#00f0ff', '#2ecc71'][index]} />
                                         ))}
                                     </ReBar>
                                 </ReBarChart>
@@ -158,18 +177,25 @@ const DepartmentDashboard = () => {
                                         <MapPin size={18} color="var(--text-secondary)" />
                                         <span>{c.location}</span>
                                     </div>
-                                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.5, marginTop: '8px' }}>
+                                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.5, marginTop: '8px', whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
                                         {c.description || "The citizen has requested immediate attention to this departmental issue."}
                                     </p>
                                 </div>
 
                                 <button
                                     className="btn-primary"
-                                    style={{ width: '100%', background: 'var(--success-green)' }}
+                                    style={{ width: '100%', background: 'var(--success-green)', marginBottom: '12px' }}
                                     onClick={() => handleResolve(c.id)}
                                     disabled={isUpdating === c.id}
                                 >
                                     {isUpdating === c.id ? 'Updating...' : 'Mark as Resolved'}
+                                </button>
+                                <button
+                                    className="btn-secondary"
+                                    style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.2)', padding: '12px', borderRadius: '8px', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer', transition: 'all 0.2s', fontWeight: 600 }}
+                                    onClick={() => setSelectedComplaint(c)}
+                                >
+                                    <Eye size={18} /> View Full Details
                                 </button>
                             </motion.div>
                         ))}

@@ -10,10 +10,12 @@ import DepartmentDashboard from './pages/DepartmentDashboard';
 import MasterAdminLogin from './pages/MasterAdminLogin';
 import DepartmentLogin from './pages/DepartmentLogin';
 import ComplaintSuccess from './pages/ComplaintSuccess';
+import CitizenSignup from './pages/CitizenSignup';
 import { EarthScene } from './components/3d/EarthScene';
-import { Lock } from 'lucide-react';
-
-import { isAuthenticated } from './store/auth';
+import { ShieldCheck } from 'lucide-react';
+import { SOSButton } from './components/shared/SOSButton';
+import { Chatbot } from './components/shared/Chatbot';
+import { isAuthenticated, isCitizenAuthenticated } from './store/auth';
 
 // Scroll to top on route change
 function ScrollToTop() {
@@ -29,6 +31,7 @@ function ScrollToTop() {
 function AppContent() {
   const location = useLocation();
   const isAuth = isAuthenticated();
+  const isCitizenAuth = isCitizenAuthenticated();
 
   // Define routes that shouldn't show the footer or the floating admin button
   const isPortalOrDashboard = [
@@ -39,7 +42,7 @@ function AppContent() {
   ].includes(location.pathname);
 
   const showFooter = !isPortalOrDashboard;
-  const showAdminLogin = !isAuth && !isPortalOrDashboard;
+  const showAdminLogin = !isAuth && !isCitizenAuth && location.pathname === '/';
 
   return (
     <div style={{ position: 'relative', width: '100%', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -48,6 +51,7 @@ function AppContent() {
       <main className="page-container" style={{ flex: 1 }}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/signup" element={<CitizenSignup />} />
           <Route path="/register-complaint" element={<RegisterComplaint />} />
           <Route path="/track-complaint" element={<TrackComplaint />} />
 
@@ -89,9 +93,15 @@ function AppContent() {
           }}
           className="admin-login-float"
         >
-          <Lock size={14} /> Master Admin
+          <ShieldCheck size={16} /> Admin Portal
         </Link>
       )}
+
+      {/* Global Emergency SOS Button */}
+      {(!isPortalOrDashboard && isCitizenAuth) && <SOSButton />}
+
+      {/* Global CivicBot Assistant */}
+      <Chatbot />
 
       {showFooter && <Footer />}
     </div>

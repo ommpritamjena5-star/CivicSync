@@ -1,5 +1,5 @@
 export type ComplaintCategory = 'Road/Infrastructure' | 'Water Supply' | 'Electricity' | 'Sanitation' | 'Public Security' | 'Other';
-export type ComplaintStatus = 'Pending' | 'In Progress' | 'Resolved';
+export type ComplaintStatus = 'Pending' | 'In Progress' | 'Escalated' | 'Resolved';
 
 export interface Complaint {
     id: string;
@@ -15,7 +15,8 @@ export interface Complaint {
     evidence?: { name: string; data: string; mimeType: string }[];
 }
 
-export const API_URL = 'http://localhost:5000/api';
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+export const API_URL = `${BASE_URL}/api`;
 
 export const getComplaints = async (category?: string): Promise<Complaint[]> => {
     try {
@@ -54,6 +55,18 @@ export const updateComplaintsStatus = async (ids: string[], newStatus: Complaint
         });
     } catch (error) {
         console.error('Error updating status:', error);
+    }
+};
+
+export const escalateComplaint = async (id: string): Promise<void> => {
+    try {
+        await fetch(`${API_URL}/complaints/escalate`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+        });
+    } catch (error) {
+        console.error('Error escalating complaint:', error);
     }
 };
 

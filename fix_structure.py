@@ -1,7 +1,7 @@
 import os
 import shutil
 
-root = 'C:\Users\goura\Downloads\CivicSync'
+root = 'C:\Users\knjen\OneDrive\Documents\CivicSync\CivicSync'
 for f in os.listdir(root):
     if '\\' in f:
         old_path = os.path.join(root, f)

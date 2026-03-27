@@ -1,12 +1,14 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { UserCircle, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { logout, isAuthenticated, getDepartment } from '../../store/auth';
+import { logout, isAuthenticated, getDepartment, isCitizenAuthenticated, getCitizenData, logoutCitizen } from '../../store/auth';
 
 const Navbar = () => {
     const navigate = useNavigate();
     const isAuth = isAuthenticated();
     const userDept = getDepartment();
+    const isCitizen = isCitizenAuthenticated();
+    const citizenData = getCitizenData();
 
     const getDashboardLink = () => {
         if (userDept === 'All') return '/master-admin';
@@ -35,11 +37,29 @@ const Navbar = () => {
             </Link>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                {!isAuth ? (
-                    <Link to="/dept-login" style={{ color: 'white', textDecoration: 'none', fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: 'rgba(0, 240, 255, 0.1)', border: '1px solid rgba(0, 240, 255, 0.3)', borderRadius: '8px', transition: 'all 0.2s' }} className="hover-glow">
-                        <UserCircle size={20} color="var(--accent-cyan)" />
-                        Department Login
-                    </Link>
+                {!isAuth && !isCitizen ? (
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <Link to="/signup" style={{ color: 'white', textDecoration: 'none', fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: 'rgba(52, 199, 89, 0.2)', border: '1px solid rgba(52, 199, 89, 0.4)', borderRadius: '8px', transition: 'all 0.2s' }} className="hover-glow">
+                            <UserCircle size={20} color="var(--success-green)" />
+                            Citizen Signup
+                        </Link>
+                        <Link to="/dept-login" style={{ color: 'white', textDecoration: 'none', fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: 'rgba(0, 240, 255, 0.1)', border: '1px solid rgba(0, 240, 255, 0.3)', borderRadius: '8px', transition: 'all 0.2s' }} className="hover-glow">
+                            <UserCircle size={20} color="var(--accent-cyan)" />
+                            Dept Login
+                        </Link>
+                    </div>
+                ) : isCitizen ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                        <span style={{ color: 'var(--success-green)', fontWeight: 600, fontSize: '0.95rem' }}>
+                            Welcome, {citizenData?.name.split(' ')[0]}
+                        </span>
+                        <button
+                            onClick={() => { logoutCitizen(); navigate('/'); window.location.reload(); }}
+                            style={{ background: 'none', border: 'none', color: 'var(--accent-red)', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}
+                        >
+                            <LogOut size={18} /> Logout
+                        </button>
+                    </div>
                 ) : (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
                         <Link to={getDashboardLink()} style={{ color: 'var(--accent-cyan)', textDecoration: 'none', fontWeight: 600, fontSize: '0.95rem' }}>

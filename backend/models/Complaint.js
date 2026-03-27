@@ -8,7 +8,7 @@ const ComplaintSchema = new mongoose.Schema({
     location: { type: String, default: 'Not Provided' },
     category: { type: String, required: true },
     description: { type: String, required: true },
-    status: { type: String, default: 'Pending', enum: ['Pending', 'In Progress', 'Resolved'] },
+    status: { type: String, default: 'Pending', enum: ['Pending', 'In Progress', 'Escalated', 'Resolved'] },
     date: { type: Date, default: Date.now },
     department: { type: String, required: true },
     evidence: [{

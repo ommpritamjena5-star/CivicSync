@@ -1,26 +1,30 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Navigate } from 'react-router-dom';
-import { getComplaints, getStats, updateComplaintsStatus, API_URL } from '../store/mockData';
+import { getComplaints, getStats, updateComplaintsStatus, escalateComplaint, API_URL } from '../store/mockData';
 import type { Complaint } from '../store/mockData';
-import { CheckCircle2, Search } from 'lucide-react';
+import { CheckCircle2, Search, ArrowLeft, Eye } from 'lucide-react';
 import { BarChart as ReBarChart, Bar as ReBar, XAxis as ReXAxis, YAxis as ReYAxis, CartesianGrid as ReCartesianGrid, Tooltip as ReTooltip, ResponsiveContainer as ReResponsiveContainer, Cell as ReCell } from 'recharts';
 import { isAuthenticated, getDepartment } from '../store/auth';
 import { LoadingSpinner } from '../components/shared/Loading';
+import { ComplaintModal } from '../components/shared/ComplaintModal';
+import { useNavigate } from 'react-router-dom';
 
 const MasterAdminDashboard = () => {
     const isAuth = isAuthenticated();
     const userDept = getDepartment();
+    const navigate = useNavigate();
 
     const [complaints, setComplaints] = useState<Complaint[]>([]);
     const [stats, setStats] = useState({ total: 0, pending: 0, inProgress: 0, resolved: 0, avgResolution: '' });
     const [filterCategory, setFilterCategory] = useState<string>('All');
-    const [filterStatus, setFilterStatus] = useState<string>('All');
+    const [filterStatus, setFilterStatus] = useState<string>('Pending');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [isSending, setIsSending] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
     const [fetchLoading, setFetchLoading] = useState(true);
+    const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
 
     const refreshData = useCallback(async () => {
         try {
@@ -83,19 +87,31 @@ const MasterAdminDashboard = () => {
         });
     }, [complaints, filterCategory, filterStatus, searchQuery]);
 
-    const handleSelect = (id: string) => {
-        setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
-    };
-
-    const handleDispatch = async () => {
+    const handleDispatch = async (type: 'dept' | 'higher') => {
         if (selectedIds.length === 0) return;
         setIsSending(true);
         try {
-            await updateComplaintsStatus(selectedIds, 'In Progress');
+            // Optimistic UI Update: Instantly clear from current view
+            setComplaints(prev => prev.map(c => {
+                if (!selectedIds.includes(c.id)) return c;
+                if (type === 'dept') return { ...c, status: 'In Progress' };
+                return { ...c, status: 'Escalated' as any, department: `Higher Authority - ${c.department}` };
+            }));
+
+            if (type === 'dept') {
+                await updateComplaintsStatus(selectedIds, 'In Progress');
+            } else {
+                for (const id of selectedIds) {
+                    await escalateComplaint(id);
+                }
+            }
+            // Fetch true state from backend
             await refreshData();
             setSelectedIds([]);
             setShowSuccess(true);
             setTimeout(() => setShowSuccess(false), 3000);
+        } catch(err) {
+            console.error("Failed to dispatch:", err);
         } finally {
             setIsSending(false);
         }
@@ -103,6 +119,7 @@ const MasterAdminDashboard = () => {
 
     return (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ paddingBottom: '40px' }}>
+            <ComplaintModal complaint={selectedComplaint} onClose={() => setSelectedComplaint(null)} />
 
             <AnimatePresence>
                 {showSuccess && (
@@ -113,15 +130,24 @@ const MasterAdminDashboard = () => {
                         style={{ position: 'fixed', top: '100px', left: '50%', transform: 'translateX(-50%)', zIndex: 9999, background: 'rgba(52, 199, 89, 0.95)', backdropFilter: 'blur(10px)', color: 'white', padding: '16px 32px', borderRadius: '50px', display: 'flex', alignItems: 'center', gap: '12px' }}
                     >
                         <CheckCircle2 size={24} />
-                        <span style={{ fontWeight: 600 }}>Complaints Dispatched to Departments!</span>
+                        <span style={{ fontWeight: 600 }}>Action Successful!</span>
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
-                <div>
-                    <h2 className="page-title" style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Master Admin Console</h2>
-                    <p className="page-subtitle">Central oversight of all registered civic grievances across all departments.</p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '40px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <button 
+                        onClick={() => navigate('/')} 
+                        className="btn-primary" 
+                        style={{ padding: '8px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
+                    >
+                        <ArrowLeft size={24} />
+                    </button>
+                    <div>
+                        <h2 className="page-title" style={{ fontSize: '2.5rem', marginBottom: '8px', marginTop: 0 }}>Master Admin Console</h2>
+                        <p className="page-subtitle" style={{ margin: 0 }}>Central oversight of all registered civic grievances across all departments.</p>
+                    </div>
                 </div>
             </div>
 
@@ -227,9 +253,19 @@ const MasterAdminDashboard = () => {
                         </select>
                     </div>
                     {selectedIds.length > 0 && (
-                        <button className="btn-primary" onClick={handleDispatch} disabled={isSending}>
-                            {isSending ? 'Dispatching...' : `Dispatch ${selectedIds.length} to Depts`}
-                        </button>
+                        <div style={{ display: 'flex', gap: '12px' }}>
+                            <button className="btn-primary" onClick={() => handleDispatch('dept')} disabled={isSending}>
+                                {isSending ? 'Dispatching...' : `Dispatch to Dept`}
+                            </button>
+                            <button 
+                                className="btn-primary" 
+                                onClick={() => handleDispatch('higher')} 
+                                disabled={isSending}
+                                style={{ background: 'var(--accent-red)', borderColor: 'var(--accent-red)' }}
+                            >
+                                {isSending ? 'Escalating...' : `Dispatch to Higher Authority`}
+                            </button>
+                        </div>
                     )}
                 </div>
 
@@ -246,27 +282,49 @@ const MasterAdminDashboard = () => {
                                     <th style={{ padding: '16px' }}>ID</th>
                                     <th style={{ padding: '16px' }}>Citizen</th>
                                     <th style={{ padding: '16px' }}>Category</th>
+                                    <th style={{ padding: '16px' }}>Description</th>
                                     <th style={{ padding: '16px' }}>Assigned Dept</th>
                                     <th style={{ padding: '16px' }}>Status</th>
                                     <th style={{ padding: '16px' }}>Date</th>
+                                    <th style={{ padding: '16px' }}>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredComplaints.length > 0 ? filteredComplaints.map(c => (
-                                    <tr key={c.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', transition: 'background 0.2s' }} className="table-row-hover">
-                                        <td style={{ padding: '16px' }}>
-                                            {c.status === 'Pending' && (
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedIds.includes(c.id)}
-                                                    onChange={(e) => { e.stopPropagation(); handleSelect(c.id); }}
-                                                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                                                />
-                                            )}
-                                        </td>
+                                {filteredComplaints.length > 0 ? filteredComplaints.map(c => {
+                                    const isSelectable = ['Pending', 'In Progress'].includes(c.status || 'Pending');
+                                    const isSelected = selectedIds.includes(c.id);
+
+                                    return (
+                                        <tr 
+                                            key={c.id} 
+                                            style={{ 
+                                                borderBottom: '1px solid rgba(255,255,255,0.05)', 
+                                                transition: 'background 0.2s',
+                                                background: isSelected ? 'rgba(0, 240, 255, 0.1)' : 'transparent'
+                                            }} 
+                                            className="table-row-hover"
+                                        >
+                                            <td style={{ padding: '0px' }}>
+                                                {isSelectable && (
+                                                    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', minHeight: '60px', cursor: 'pointer' }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={isSelected}
+                                                            onChange={(e) => {
+                                                                const checked = e.target.checked;
+                                                                setSelectedIds(prev => checked ? [...prev, c.id] : prev.filter(i => i !== c.id));
+                                                            }}
+                                                            style={{ width: '22px', height: '22px', cursor: 'pointer', accentColor: 'var(--accent-cyan)', margin: 0 }}
+                                                        />
+                                                    </label>
+                                                )}
+                                            </td>
                                         <td style={{ padding: '16px', fontWeight: 600, color: 'var(--accent-cyan)' }}>{c.id}</td>
                                         <td style={{ padding: '16px' }}>{c.citizenName}</td>
                                         <td style={{ padding: '16px' }}>{c.category}</td>
+                                        <td style={{ padding: '16px', maxWidth: '300px', wordWrap: 'break-word', whiteSpace: 'pre-wrap' }}>
+                                            {c.description || "No description provided."}
+                                        </td>
                                         <td style={{ padding: '16px' }}>
                                             <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.05)', padding: '4px 8px', borderRadius: '4px' }}>
                                                 {c.department || 'Awaiting Dispatch'}
@@ -280,10 +338,19 @@ const MasterAdminDashboard = () => {
                                         <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>
                                             {new Date(c.date).toLocaleDateString()}
                                         </td>
+                                        <td style={{ padding: '16px' }}>
+                                            <button 
+                                                onClick={(e) => { e.stopPropagation(); setSelectedComplaint(c); }} 
+                                                className="btn-primary" 
+                                                style={{ padding: '8px 16px', fontSize: '0.85rem', background: 'rgba(0, 240, 255, 0.1)', border: '1px solid rgba(0, 240, 255, 0.3)', display: 'flex', alignItems: 'center', gap: '6px' }}
+                                            >
+                                                <Eye size={14} /> View
+                                            </button>
+                                        </td>
                                     </tr>
-                                )) : (
+                                );}) : (
                                     <tr>
-                                        <td colSpan={7} style={{ padding: '60px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                                        <td colSpan={9} style={{ padding: '60px', textAlign: 'center', color: 'var(--text-secondary)' }}>
                                             No complaints found matching your criteria.
                                         </td>
                                     </tr>
