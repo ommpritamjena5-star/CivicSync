@@ -50,8 +50,12 @@ export const SOSButton = () => {
 
         if (citizenData && citizenData.emergencyEmail) {
             try {
-                const BASE_URL = import.meta.env.VITE_API_URL || 'https://civicsync-7cu6.onrender.com';
-                const res = await fetch(`${BASE_URL}/api/sos`, {
+                // Point to Vercel Serverless relative route in Production, Render backend locally
+                const sosEndpoint = import.meta.env.PROD 
+                    ? '/api/sos' 
+                    : `${import.meta.env.VITE_API_URL || 'http://localhost:5001'}/api/sos`;
+                    
+                const res = await fetch(sosEndpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
